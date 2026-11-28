@@ -15,4 +15,5 @@ kbd { background: #2a2e57; border-radius: 4px; padding: 1px 5px; }
 h1 { margin: 0; letter-spacing: .08em; }
 button { font: inherit; font-weight: 700; min-width: 150px; padding: 10px; border: 0; border-radius: 8px;
   background: #4cc9f0; color: #08111f; cursor: pointer; }
+#mute { min-width: 0; width: 100%; margin-top: 14px; background: #3a3f73; color: #eef; }
 #restart { background: #3a3f73; color: #eef; }

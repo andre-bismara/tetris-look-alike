@@ -16,7 +16,7 @@ app.whenReady().then(async () => {
     await win.loadFile(path.join(__dirname, "src", "index.html"));
     if (smoke) {
       const ok = await win.webContents.executeJavaScript(
-        "document.getElementById('play').click(); state === 'playing' && !!game.piece");
+        "document.getElementById('play').click(); state === 'playing' && !!game.piece && Sound.musicPlaying");
       app.exit(ok ? 0 : 1);
     }
   } catch (error) {

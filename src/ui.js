@@ -53,8 +53,25 @@ function draw() {
   $("best").textContent = best;
 }
 
+function label() { $("mute").textContent = Sound.muted ? "Sound: Off" : "Sound: On"; }
+function toggleSound() { Sound.toggle(); label(); }
+
+// plays the sound for whatever happened to the board since the last check
+let seen = { locks: 0, level: 1, dropped: false };
+function announce() {
+  if (game.locks !== seen.locks) {
+    if (game.level > seen.level) Sound.play("level");
+    else if (game.lastCleared) Sound.play(game.lastCleared === 4 ? "quad" : "clear");
+    else Sound.play(seen.dropped ? "drop" : "lock");
+    Sound.setLevel(game.level);
+    seen = { locks: game.locks, level: game.level, dropped: false };
+  }
+}
+
 function show(next) {
   state = next;
+  if (next === "paused" || next === "over") Sound.stopMusic();
+  if (next === "over") Sound.play("over");
   held.clear();
   $("overlay").hidden = next === "playing";
   $("title").textContent = { menu: "BLOCKFALL", paused: "Paused", over: "Game Over", playing: "" }[next];
@@ -66,18 +83,28 @@ function show(next) {
 }
 
 function start(fresh) {
-  if (fresh) game.reset();
+  if (fresh) {
+    game.reset();
+    seen = { locks: 0, level: 1, dropped: false };
+    Sound.setLevel(1);
+  }
+  Sound.startMusic(fresh);
   $("play").blur();
   show("playing");
 }
 
 const ACTIONS = {
-  ArrowLeft: () => game.move(-1), ArrowRight: () => game.move(1), ArrowDown: () => game.softDrop(),
-  ArrowUp: () => game.rotate(1), KeyX: () => game.rotate(1), KeyZ: () => game.rotate(-1),
-  Space: () => game.hardDrop(), KeyC: () => game.hold(), ShiftLeft: () => game.hold(),
+  ArrowLeft: () => sfx(game.move(-1), "move"), ArrowRight: () => sfx(game.move(1), "move"),
+  ArrowDown: () => game.softDrop(),
+  ArrowUp: () => sfx(game.rotate(1), "rotate"), KeyX: () => sfx(game.rotate(1), "rotate"),
+  KeyZ: () => sfx(game.rotate(-1), "rotate"),
+  Space: () => { seen.dropped = true; game.hardDrop(); announce(); },
+  KeyC: () => sfx(game.hold(), "hold"), ShiftLeft: () => sfx(game.hold(), "hold"),
 };
+function sfx(happened, name) { if (happened) Sound.play(name); }
 
 addEventListener("keydown", e => {
+  if (e.code === "KeyM") { if (!e.repeat) toggleSound(); return; }
   if (e.code === "KeyP" || e.code === "Escape") {
     if (!e.repeat && state === "playing") show("paused");
     else if (!e.repeat && state === "paused") start(false);
@@ -97,6 +124,8 @@ addEventListener("keyup", e => held.delete(e.code));
 addEventListener("blur", () => { if (state === "playing") show("paused"); });
 $("play").onclick = () => start(state !== "paused");
 $("restart").onclick = () => start(true);
+$("mute").onclick = () => { toggleSound(); $("mute").blur(); };
+label();
 
 function loop(now) {
   const ms = Math.min(now - last, 100);
@@ -108,6 +137,7 @@ function loop(now) {
       held.set(code, left);
     }
     game.tick(ms);
+    announce();
     if (game.score > best) {
       best = game.score;
       try { localStorage.setItem("best", best); } catch { /* storage unavailable */ }

@@ -49,9 +49,15 @@ To uninstall, move the app to the Trash.
 | Z | Rotate counterclockwise |
 | C or left Shift | Hold piece |
 | P or Esc | Pause / resume |
+| M | Sound on / off |
 
 Clearing 1, 2, 3 or 4 lines scores 100, 300, 500 or 800 points times the level.
 The speed increases every 10 lines.
+
+## Sound
+
+The game has original 8-bit style music (it speeds up with the level) and effects for moving, rotating,
+holding, dropping, clearing lines, leveling up and game over. Press **M** or click **Sound** to mute; the choice is remembered.
 
 ## Development
 

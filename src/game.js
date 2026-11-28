@@ -20,6 +20,7 @@
       this.queue = [];
       this.score = 0; this.lines = 0; this.level = 1;
       this.held = null; this.over = false;
+      this.locks = 0; this.lastCleared = 0; // read by the UI to play sounds
       this.fill();
       this.spawn();
     }
@@ -106,6 +107,8 @@
       }));
       const kept = this.board.filter(row => row.some(cell => !cell));
       const cleared = this.board.length - kept.length;
+      this.locks++;
+      this.lastCleared = cleared;
       while (kept.length < ROWS + HIDDEN) kept.unshift(Array(COLS).fill(null));
       this.board = kept;
       this.score += LINE_POINTS[cleared] * this.level;
