@@ -107,6 +107,8 @@ static void audio_init(void) {
     SPU_CH_LOOP_ADDR(0) = getSPUAddr(SQUARE_ADDR);
     SPU_CH_ADSR1(0) = 0x00ff;
     SPU_CH_ADSR2(0) = 0x0000;
+    SPU_CH_FREQ(0) = 0;                     /* silent until the first effect */
+    SpuSetKey(0, 1);
 
     CdInit();
     SpuSetCommonMasterVolume(0x3fff, 0x3fff);

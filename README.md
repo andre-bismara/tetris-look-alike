@@ -101,7 +101,7 @@ The music is the original recording, played as CD audio.
 | Hold | Square, Triangle, L1, R1 or Select |
 | Start / pause | Start |
 
-**Not yet tested in an emulator or on a console**: the disc image was only built and checked for integrity.
+Tested only in an emulator (PCSX ReARMed, with its built-in BIOS), not on a console.
 The best score is lost when the console is turned off.
 
 To rebuild it (needs PSn00bSDK 0.24, a `mipsel-none-elf` GCC, cmake, ninja, ffmpeg and chdman):
