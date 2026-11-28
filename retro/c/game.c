@@ -1,4 +1,5 @@
-/* Blockfall for the Mega Drive, Game Boy and Game Gear */
+/* Blockfall for the Mega Drive, Game Boy, Game Gear and PlayStation
+   (the PlayStation build uses the Mega Drive screen layout: PLAT_MD + PLAT_PS1) */
 #include "hal.h"
 #include "data.h"
 
@@ -301,7 +302,11 @@ static void draw_frame(void) {
     text(3, PANEL, "HOLD");   text(10, PANEL, "SCORE"); text(13, PANEL, "BEST");
     text(16, PANEL, "LEVEL"); text(19, PANEL, "LINES"); text(3, 29, "NEXT");
     text(17, 28, "DPAD MOVE"); text(19, 28, "DOWN SOFT"); text(21, 28, "UP DROP");
+    #ifdef PLAT_PS1
+    text(23, 28, "O/X ROTATE"); text(25, 28, "SQUARE HOLD");
+#else
     text(23, 28, "B/C ROTATE"); text(25, 28, "A HOLD");
+#endif
 #else
     text(0, PANEL, "SCORE"); text(3, PANEL, "LEVEL"); text(6, PANEL, "LINES");
     text(9, PANEL, "NEXT");  text(13, PANEL, "HOLD");

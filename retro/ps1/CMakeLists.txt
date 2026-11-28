@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(blockfall LANGUAGES C ASM VERSION 1.3.0 DESCRIPTION "Blockfall")
+set(RETRO ${PROJECT_SOURCE_DIR}/..)
+set(GEN "" CACHE PATH "folder with data.h, periods.h and music.wav (see build.py)")
+psn00bsdk_add_executable(blockfall GPREL ${RETRO}/c/game.c hal_ps1.c)
+target_include_directories(blockfall PRIVATE ${RETRO}/hal ${GEN})
+target_compile_definitions(blockfall PRIVATE PLAT_MD PLAT_PS1)
+psn00bsdk_add_cd_image(iso blockfall iso.xml DEPENDS blockfall system.cnf)

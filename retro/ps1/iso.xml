@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<iso_project>
+	<track type="data">
+		<identifiers system="PLAYSTATION" application="PLAYSTATION" volume="BLOCKFALL"
+			volume_set="BLOCKFALL" publisher="BLOCKFALL" data_preparer="PSN00BSDK"/>
+		<directory_tree>
+			<file name="SYSTEM.CNF" type="data" source="${PROJECT_SOURCE_DIR}/system.cnf"/>
+			<file name="BLOCKFAL.EXE" type="data" source="blockfall.exe"/>
+			<dummy sectors="1024"/>
+		</directory_tree>
+	</track>
+	<track type="audio" source="${GEN}/music.wav"/>
+</iso_project>

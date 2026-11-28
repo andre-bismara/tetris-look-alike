@@ -67,8 +67,8 @@ jobs:
         run: |
           tag="v$(node -p 'require("./package.json").version')"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" installers/* retro/release/*.zip --clobber
+            gh release upload "$tag" installers/* retro/release/*.zip retro/release/*.chd --clobber
           else
-            gh release create "$tag" installers/* retro/release/*.zip --target "$GITHUB_SHA" --title "Blockfall $tag" \
+            gh release create "$tag" installers/* retro/release/*.zip retro/release/*.chd --target "$GITHUB_SHA" --title "Blockfall $tag" \
               --notes "Download **Blockfall-Setup.exe** or **Blockfall.msi** (Windows) or **Blockfall.dmg** (macOS). See the README for installation steps."
           fi

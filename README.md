@@ -12,6 +12,7 @@ A falling-block puzzle game for Windows, macOS and retro consoles (through emula
 | Super Nintendo (SNES) ROM | [blockfall-snes.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-snes.zip) |
 | Mega Drive / Genesis ROM | [blockfall-megadrive.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-megadrive.zip) |
 | Game Boy ROM | [blockfall-gameboy.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-gameboy.zip) |
+| PlayStation (PS1) disc image | [blockfall-ps1.chd](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-ps1.chd) |
 | Game Gear ROM | [blockfall-gamegear.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-gamegear.zip) |
 
 All versions are on the [Releases page](https://github.com/andre-bismara/tetris-look-alike/releases).
@@ -86,6 +87,25 @@ leaves the boot logo area empty, so real hardware and emulators that require the
 
 To rebuild and test them (Linux with `cc65`, `sdcc`, `gcc-m68k-linux-gnu`, Pillow and the libretro cores):
 `cd retro && python3 build.py && python3 test.py`
+
+## PlayStation (PS1)
+
+Open `blockfall-ps1.chd` directly in a PS1 emulator (DuckStation, or Beetle PSX / PCSX ReARMed in RetroArch).
+The music is the original recording, played as CD audio.
+
+| Action | Button |
+|---|---|
+| Move / soft drop | D-pad |
+| Hard drop | Up |
+| Rotate | Circle / Cross |
+| Hold | Square, Triangle, L1, R1 or Select |
+| Start / pause | Start |
+
+**Not yet tested in an emulator or on a console**: the disc image was only built and checked for integrity.
+The best score is lost when the console is turned off.
+
+To rebuild it (needs PSn00bSDK 0.24, a `mipsel-none-elf` GCC, cmake, ninja, ffmpeg and chdman):
+`PSN00BSDK=... PS1_GCC=... python3 retro/ps1/build.py`
 
 ## Sound
 

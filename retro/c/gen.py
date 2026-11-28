@@ -7,7 +7,7 @@ from common import *
 from platlib import c_array, encode_tiles, color, stream
 
 def generate(plat, work):
-    fps = 59.73 if plat == "gb" else 59.92
+    fps = 59.73 if plat == "gb" else 59.94 if plat == "ps1" else 59.92
     def tile(fn):
         return [fn(x, y) for y in range(8) for x in range(8)]
     # 0 empty, 1 cell, 2 wall, 3..9 blocks, 10..16 ghosts, then the font

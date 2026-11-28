@@ -15,7 +15,9 @@ def encode_tiles(plat, tiles, shades):
     for t in tiles:
         for y in range(8):
             row = t[y * 8:y * 8 + 8]
-            if plat == "md":
+            if plat == "ps1":           # 4 bits per pixel, left pixel in the low nibble
+                out += [row[x] | row[x + 1] << 4 for x in range(0, 8, 2)]
+            elif plat == "md":
                 out += [row[x] << 4 | row[x + 1] for x in range(0, 8, 2)]
             else:
                 if plat == "gb":
@@ -27,6 +29,8 @@ def encode_tiles(plat, tiles, shades):
 
 def color(plat, hexrgb):
     r, g, b = (int(hexrgb[i:i+2], 16) for i in (0, 2, 4))
+    if plat == "ps1":
+        return r >> 3 | (g >> 3) << 5 | (b >> 3) << 10
     if plat == "md":
         return (r >> 5) << 1 | (g >> 5) << 5 | (b >> 5) << 9
     if plat == "gg":
