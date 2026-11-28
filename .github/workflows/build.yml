@@ -1,0 +1,74 @@
+name: Build installers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, script: "dist:win" }
+          - { os: macos-latest, script: "dist:mac" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run ${{ matrix.script }}
+      - name: Install the MSI and start the game (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Start-Process msiexec -ArgumentList '/i', "$PWD\dist\Blockfall.msi", '/qn', 'ALLUSERS=1' -Wait -PassThru
+          if ($msi.ExitCode -ne 0) { throw "msiexec failed: $($msi.ExitCode)" }
+          $exe = Get-ChildItem "$env:ProgramFiles\Blockfall\Blockfall.exe"
+          $game = Start-Process $exe -ArgumentList '--smoke-test' -PassThru
+          if (-not $game.WaitForExit(60000)) { $game.Kill(); throw "smoke test timed out" }
+          if ($game.ExitCode -ne 0) { throw "smoke test failed" }
+      - name: Open the DMG and start the game (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 3
+        run: |
+          hdiutil attach dist/Blockfall.dmg -mountpoint /tmp/blockfall -nobrowse
+          codesign --verify --deep --strict /tmp/blockfall/Blockfall.app
+          /tmp/blockfall/Blockfall.app/Contents/MacOS/Blockfall --smoke-test
+          hdiutil detach /tmp/blockfall
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.msi
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: installers, merge-multiple: true }
+      - name: Publish the release for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" installers/* --clobber
+          else
+            gh release create "$tag" installers/* --target "$GITHUB_SHA" --title "Blockfall $tag" \
+              --notes "Download **Blockfall-Setup.exe** or **Blockfall.msi** (Windows) or **Blockfall.dmg** (macOS). See the README for installation steps."
+          fi
