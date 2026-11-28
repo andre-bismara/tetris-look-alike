@@ -19,7 +19,8 @@ Controls        SNES        Mega Drive   Game Gear      Game Boy
   Start/Pause   START       START        START          START
 
 Differences from the desktop game
-  - No lock/clear animations; the music does not speed up.
+  - No lock/clear animations; the music is a two-voice chiptune
+    arrangement of "Brick Breaker's Loop".
   - Best score is kept only until the console is turned off.
   - Game Boy and Game Gear: board 10x18 (screen limit) and one "next" piece.
   - Game Boy: pieces are told apart by gray patterns.

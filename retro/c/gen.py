@@ -7,6 +7,7 @@ from common import *
 from platlib import c_array, encode_tiles, color, stream
 
 def generate(plat, work):
+    fps = 59.73 if plat == "gb" else 59.92
     def tile(fn):
         return [fn(x, y) for y in range(8) for x in range(8)]
     # 0 empty, 1 cell, 2 wall, 3..9 blocks, 10..16 ghosts, then the font
@@ -41,7 +42,8 @@ def generate(plat, work):
            c_array("int16_t", "shapes", [o for p in PIECES for rot in offsets(p) for o in rot]),
            c_array("int16_t", "spawn", SPAWN), c_array("int16_t", "kicks", KICKS),
            c_array("uint8_t", "gravity", GRAVITY),
-           c_array("uint8_t", "mus_melody", stream(MELODY, 8)), c_array("uint8_t", "mus_bass", stream(BASS, 8))]
+           c_array("uint8_t", "mus_melody", stream(MELODY, EIGHTH * fps)),
+           c_array("uint8_t", "mus_bass", stream(BASS, EIGHTH * fps))]
     for name, (_, notes, unit) in EFFECTS.items():
         out.append(c_array("uint8_t", "sfx_" + name, stream(notes, unit)))
     (work / "data.h").write_text("\n".join(out) + "\n")

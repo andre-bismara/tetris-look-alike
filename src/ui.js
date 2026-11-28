@@ -63,7 +63,6 @@ function announce() {
     if (game.level > seen.level) Sound.play("level");
     else if (game.lastCleared) Sound.play(game.lastCleared === 4 ? "quad" : "clear");
     else Sound.play(seen.dropped ? "drop" : "lock");
-    Sound.setLevel(game.level);
     seen = { locks: game.locks, level: game.level, dropped: false };
   }
 }
@@ -86,7 +85,6 @@ function start(fresh) {
   if (fresh) {
     game.reset();
     seen = { locks: 0, level: 1, dropped: false };
-    Sound.setLevel(1);
   }
   Sound.startMusic(fresh);
   $("play").blur();

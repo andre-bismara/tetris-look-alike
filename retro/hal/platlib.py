@@ -35,11 +35,14 @@ def color(plat, hexrgb):
 
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 def stream(text, unit):
-    data = []
+    data, at = [], 0
     for tok in text.split():
         n, _, mult = tok.partition(":")
         note = 0 if n == "-" else (int(n[-1]) - 2) * 12 + NAMES.index(n[:-1]) + 1
-        frames = unit * int(mult or 1)
+        # round the running total, so a fractional unit does not drift
+        length = int(mult or 1)
+        frames = round((at + length) * unit) - round(at * unit)
+        at += length
         assert 0 < frames < 255 and note <= 60
         data += [note, frames]
     return data + [255]

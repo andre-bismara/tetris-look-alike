@@ -31,10 +31,13 @@ def note(name):                 # "C4" -> 1..N ; "-" -> pausa
     return (int(name[-1]) - 2) * 12 + NAMES.index(name[:-1]) + 1
 
 def seq(text, unit):            # "C4 E4:2 -" : duração em múltiplos de unit
-    out = []
+    out, at = [], 0
     for tok in text.split():
         n, _, mult = tok.partition(":")
-        d = unit * int(mult or 1)
+        # round the running total, so a fractional unit does not drift
+        length_ = int(mult or 1)
+        d = round((at + length_) * unit) - round(at * unit)
+        at += length_
         assert 0 < d < 255
         out += [note(n), d]
     return bytes(out + [0xFF])
@@ -45,9 +48,9 @@ def length(data): return sum(data[1:-1:2])
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from common import MELODY, BASS, EFFECTS, STEP_TICKS
+from common import MELODY, BASS, EFFECTS, EIGHTH
 
-SONGS = {"theme": (MELODY, BASS, STEP_TICKS), "silence": ("-:4", "-:4", 16)}
+SONGS = {"theme": (MELODY, BASS, EIGHTH * TICKS), "silence": ("-:4", "-:4", 16)}
 SFX = EFFECTS
 SONG_ID = {n: i for i, n in enumerate(SONGS)}
 SFX_ID = {n: i + 1 for i, n in enumerate(SFX)}     # 1 = move (low priority)

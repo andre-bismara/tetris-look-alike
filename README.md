@@ -78,7 +78,7 @@ Download the zip for your console, extract it and open the ROM in an emulator.
 | Start / pause | Start | Start | Start | Start |
 
 The retro versions keep the pieces, 7-bag, ghost, hold, scoring, levels, music and sound effects. Differences:
-no animations, the music does not speed up, and the best score is lost when the console is turned off.
+no animations, the music is a two-voice chiptune arrangement of the song, and the best score is lost when the console is turned off.
 Game Boy and Game Gear use a 10x18 board (screen limit) and show one next piece; on Game Boy, pieces are told apart by gray patterns.
 
 They were tested only in emulators (Snes9x, Genesis Plus GX and Gambatte), not on real hardware. The Game Boy ROM
@@ -89,7 +89,8 @@ To rebuild and test them (Linux with `cc65`, `sdcc`, `gcc-m68k-linux-gnu`, Pillo
 
 ## Sound
 
-The desktop game has original 8-bit style music (it speeds up with the level) and effects for moving, rotating,
+The background music is "Brick Breaker's Loop" (medievalscherzo625, made with Suno). The desktop game plays the
+recording; it pauses and resumes with the game and keeps a constant speed. There are effects for moving, rotating,
 holding, dropping, clearing lines, leveling up and game over. Press **M** or click **Sound** to mute; the choice is remembered.
 
 ## Development

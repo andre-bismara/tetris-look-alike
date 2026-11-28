@@ -62,12 +62,8 @@ KICKS = [0, -1, 1, -16, -17, -15, -2, 2, -32]
 # frames per row for each level (800 ms, 15% faster each level)
 GRAVITY = [max(3, round(48 * 0.85 ** i)) for i in range(20)]
 
-# the same original tune as the desktop game
-MELODY = """C5 E5 G5:2 F5 E5 D5:2  A4 C5 F5:2 E5 D5 C5:2  G4 C5 E5 G5 A5:2 G5:2  F5 D5 B4 D5 C5:4
-A5:2 G5 E5 F5:2 E5 C5  D5 E5 F5 A5 G5:4  E5 G5 C6:2 B5 G5 A5:2  F5 E5 D5 B4 C5:4"""
-BASS = """C3:2 G3:2 C3:2 G3:2  F2:2 C3:2 F2:2 C3:2  C3:2 G3:2 A2:2 E3:2  G2:2 D3:2 C3:2 G3:2
-F2:2 C3:2 A2:2 E3:2  D3:2 A2:2 G2:2 D3:2  C3:2 G3:2 F2:2 C3:2  G2:2 D3:2 C3:4"""
-STEP_TICKS = 9
+# background music: see song.py
+from song import MELODY, BASS, EIGHTH
 # effects: (instrument, notes, ticks per note); the order defines the ids, starting at 1
 EFFECTS = {
     "move": (1, "C4", 2), "rotate": (0, "E4 A4", 2), "hold": (2, "G4 C4", 4), "lock": (2, "C3 G2", 3),
