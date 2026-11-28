@@ -60,7 +60,11 @@ void hal_frame(void) {
         dirty[r] = 0;
         /* the Game Gear shows a 20x18 window starting at column 6, row 3 */
         address(0x4000 | (0x3800 + (r + 3) * 64 + 12));
-        for (c = 0; c < SCREEN_W; c++) { VDP_DATA = canvas[r][c]; VDP_DATA = 0; }
+        for (c = 0; c < SCREEN_W; c++) {
+            VDP_DATA = canvas[r][c];
+            __asm__("nop\n nop\n nop");     /* the video chip needs a short gap */
+            VDP_DATA = 0;
+        }
     }
     sound_tick();
     read_pad();
