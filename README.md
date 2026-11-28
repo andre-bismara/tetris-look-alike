@@ -1,6 +1,6 @@
 # Blockfall
 
-A falling-block puzzle game for Windows and macOS.
+A falling-block puzzle game for Windows, macOS and retro consoles (through emulators).
 
 ## Download
 
@@ -9,6 +9,10 @@ A falling-block puzzle game for Windows and macOS.
 | Windows 10/11 (64-bit), installer | [Blockfall-Setup.exe](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/Blockfall-Setup.exe) |
 | Windows 10/11 (64-bit), MSI package | [Blockfall.msi](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/Blockfall.msi) |
 | macOS (Intel and Apple Silicon) | [Blockfall.dmg](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/Blockfall.dmg) |
+| Super Nintendo (SNES) ROM | [blockfall-snes.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-snes.zip) |
+| Mega Drive / Genesis ROM | [blockfall-megadrive.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-megadrive.zip) |
+| Game Boy ROM | [blockfall-gameboy.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-gameboy.zip) |
+| Game Gear ROM | [blockfall-gamegear.zip](https://github.com/andre-bismara/tetris-look-alike/releases/latest/download/blockfall-gamegear.zip) |
 
 All versions are on the [Releases page](https://github.com/andre-bismara/tetris-look-alike/releases).
 
@@ -54,9 +58,38 @@ To uninstall, move the app to the Trash.
 Clearing 1, 2, 3 or 4 lines scores 100, 300, 500 or 800 points times the level.
 The speed increases every 10 lines.
 
+## Retro console versions
+
+Download the zip for your console, extract it and open the ROM in an emulator.
+
+| Console | ROM | Recommended emulator |
+|---|---|---|
+| SNES | `blockfall.sfc` | Snes9x or bsnes |
+| Mega Drive / Genesis | `blockfall.md` | Genesis Plus GX (RetroArch), BlastEm or Kega Fusion |
+| Game Gear | `blockfall.gg` | Genesis Plus GX (RetroArch) or Gearsystem |
+| Game Boy | `blockfall.gb` | Gambatte (RetroArch) |
+
+| Action | SNES | Mega Drive | Game Gear | Game Boy |
+|---|---|---|---|---|
+| Move / soft drop | D-pad | D-pad | D-pad | D-pad |
+| Hard drop | Up | Up | Up | Up |
+| Rotate | A / B | C / B | 2 / 1 | A / B |
+| Hold | X, L or R | A | 1 + 2 | Select |
+| Start / pause | Start | Start | Start | Start |
+
+The retro versions keep the pieces, 7-bag, ghost, hold, scoring, levels, music and sound effects. Differences:
+no animations, the music does not speed up, and the best score is lost when the console is turned off.
+Game Boy and Game Gear use a 10x18 board (screen limit) and show one next piece; on Game Boy, pieces are told apart by gray patterns.
+
+They were tested only in emulators (Snes9x, Genesis Plus GX and Gambatte), not on real hardware. The Game Boy ROM
+leaves the boot logo area empty, so real hardware and emulators that require the original boot ROM will not start it.
+
+To rebuild and test them (Linux with `cc65`, `sdcc`, `gcc-m68k-linux-gnu`, Pillow and the libretro cores):
+`cd retro && python3 build.py && python3 test.py`
+
 ## Sound
 
-The game has original 8-bit style music (it speeds up with the level) and effects for moving, rotating,
+The desktop game has original 8-bit style music (it speeds up with the level) and effects for moving, rotating,
 holding, dropping, clearing lines, leveling up and game over. Press **M** or click **Sound** to mute; the choice is remembered.
 
 ## Development
