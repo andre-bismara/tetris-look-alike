@@ -17,6 +17,7 @@ SETUP = {  # core, extension, retro button ids for (rotate cw, rotate ccw, hold)
 START, UP, DOWN, LEFT, RIGHT = 3, 4, 5, 6, 7
 TITLE, PLAY, PAUSE, OVER = range(4)
 
+# play: boots a ROM in an emulator and checks sound, controls, line clearing, pause and restart
 def play(plat, shots):
     name, ext, (cw, ccw, hold) = SETUP[plat]
     path = HERE / "build" / ("blockfall" + ext)
@@ -24,6 +25,7 @@ def play(plat, shots):
     core = C.CDLL(str(CORES / f"{name}_libretro.so"))
     frame = {"img": None, "fmt": 0, "pad": set()}
     pcm = bytearray()
+    # env: answers the emulator's setup requests
     def env(cmd, data):
         if cmd == 3:                        # can duplicate frames
             C.cast(data, C.POINTER(C.c_bool))[0] = True
@@ -32,10 +34,12 @@ def play(plat, shots):
             frame["fmt"] = C.cast(data, C.POINTER(C.c_int))[0]
             return True
         return False
+    # video: keeps the latest frame
     def video(data, w, h, pitch):
         if data:
             raw = {1: "BGRX", 2: "BGR;16", 0: "BGR;15"}[frame["fmt"]]
             frame["img"] = Image.frombytes("RGB", (w, h), C.string_at(data, pitch * h), "raw", raw, pitch)
+    # batch: collects audio samples
     def batch(data, n):
         pcm.extend(C.string_at(data, n * 4)); return n
     types = [("environment", C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p), env),
@@ -67,29 +71,35 @@ def play(plat, shots):
         import platlib
         sym = platlib.symbols(plat, HERE / "build" / plat)
     base = {"snes": 0, "md": 0xFF0000, "gb": 0xC000, "gg": 0xC000}[plat]
+    # read: reads a game variable from emulated memory
     def read(var, size=1, offset=0):
         at = (sym[var] & 0xFFFFFF) - base + offset
         if plat == "md":                    # 68000 memory is stored byte swapped
             return int.from_bytes(bytes(C.string_at(ram + ((at + i) ^ 1), 1)[0] for i in range(size)), "big")
         return int.from_bytes(C.string_at(ram + at, size), "little")
+    # score: current score (BCD on SNES)
     def score():
         if plat == "snes":                  # BCD
             return int(f"{read('score', 4):x}")
         return read("score", 4)
 
     total = [0]
+    # run: advances frames while holding buttons
     def run(n=1, *keys):
         frame["pad"] = set(keys)
         for _ in range(n):
             core.retro_run(); total[0] += 1
             assert total[0] < 60000, "took too long"
+    # tap: presses and releases buttons
     def tap(*keys): run(2, *keys); run(2)
+    # shot: saves a screenshot
     def shot(label):
         if shots:
             run(3)
             w, h = frame["img"].size
             k = 4 if w <= 160 else 2
             frame["img"].resize((w * k, h * k), Image.NEAREST).save(shots / f"{plat}-{label}.png")
+    # sound: measures the loudness over 120 frames
     def sound(label):
         del pcm[:]; run(120)
         a = array.array("h", bytes(pcm))[::2]
@@ -124,6 +134,7 @@ def play(plat, shots):
     rows = 24 if plat in ("snes",) else None
     board = lambda: [read("board", 1, i) for i in range(28 * 16)]
     floor = next(r for r in range(20, 28) if all(board()[r * 16 + c] == 8 for c in range(16)))
+    # best_move: simple automatic player that picks the best rotation and column
     def best_move():
         b, kind, pos = board(), read("ptype"), read("ppos", 2)
         choice = None
@@ -185,6 +196,7 @@ def play(plat, shots):
     assert read("state") == PLAY and score() == 0 and read("lines", 2) == 0
     print(f"{plat}: OK  {pieces} pieces, 12+ lines, score {best}, music rms {loud}")
 
+# Run every platform, or only the one given
 if __name__ == "__main__":
     shots = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     if len(sys.argv) > 2:

@@ -2,6 +2,7 @@
 .p816
 .smart
 
+; Controller bits and game constants
 ; joypad bits
 J_B     = $8000
 J_Y     = $4000
@@ -21,6 +22,7 @@ ST_PAUSE = 2
 ST_OVER  = 3
 TXT = $3C00              ; palette 7, high priority
 
+; Fast direct-page variables
 .zeropage
 nmi_count: .res 1
 ready:     .res 1
@@ -29,6 +31,7 @@ joyold:    .res 2
 pressed:   .res 2
 src:       .res 2
 
+; Work RAM: screen buffer, board and game state
 .bss
 screen:  .res 2048
 board:   .res 448        ; 28 rows x 16 columns; 0 = empty, 1..7 piece, 8 wall
@@ -68,6 +71,7 @@ cell:    .res 2          ; tile word being drawn
 base:    .res 2
 dirty:   .res 1
 
+; Macros: 16/8-bit accumulator, play a sound, print a text
 .macro a16
   rep #$20
 .endmacro
@@ -85,6 +89,7 @@ dirty:   .res 1
 .endmacro
 
 .code
+; reset: initialises the CPU, video, sound and VRAM, then shows the title screen
 reset:
   sei
   clc
@@ -165,6 +170,7 @@ reset:
   lda #$81
   sta $4200
 
+; main_loop: once per frame, waits for START on the title, pause and game-over screens
 main_loop:
   jsr wait_frame
   a16
@@ -190,6 +196,7 @@ main_loop:
   jsr draw_all
   bra main_loop
 
+; playing: one frame of the match (pause, controls, gravity, drawing)
 playing:
   lda pressed+1
   bit #>J_START
@@ -209,6 +216,7 @@ playing:
   jmp main_loop
 
 ; ---------------- rules ----------------
+; new_game: builds the walled board, resets counters and deals the first piece
 new_game:
   ldx #0
 @wall:
@@ -250,6 +258,7 @@ new_game:
   jsr fill_queue
   jmp next_piece
 
+; random: next pseudo-random value in seed
 random:                    ; 16-bit LFSR
   a16
   lda seed
@@ -260,6 +269,7 @@ random:                    ; 16-bit LFSR
   a8
   rts
 
+; fill_queue: adds shuffled bags of seven pieces until the queue holds at least 7
 fill_queue:
   lda qlen
   cmp #7
@@ -319,6 +329,7 @@ fill_queue:
   bne :-
   bra fill_queue
 
+; next_piece: moves the queue forward and allows holding again
 next_piece:                ; takes the first piece of the queue
   lda queue
   sta ptype
@@ -332,6 +343,7 @@ next_piece:                ; takes the first piece of the queue
   jsr fill_queue
   lda #1
   sta canhold
+; spawn_piece: places the current piece at the top; game over if blocked
 spawn_piece:
   lda ptype
   a16
@@ -354,6 +366,7 @@ spawn_piece:
   jmp game_over
 : rts
 
+; row_of: board row of the current piece
 row_of:                    ; A = row of ppos
   a16
   lda ppos
@@ -365,6 +378,7 @@ row_of:                    ; A = row of ppos
   rts
 
 ; X = index into "shapes" for ptype and the rotation in A
+; shape_index: locates the cell offsets of a piece rotation
 shape_index:
   a16
   and #$00FF
@@ -386,6 +400,7 @@ shape_index:
   rts
 
 ; carry = 0 if the piece fits at npos with rotation nrot
+; fits: tests the requested position against the board
 fits:
   lda nrot
   jsr shape_index
@@ -410,6 +425,7 @@ fits:
   sec
   rts
 
+; grounded: tests the position one row below
 grounded:                  ; carry = 1 if the piece cannot fall
   a16
   lda ppos
@@ -422,6 +438,7 @@ grounded:                  ; carry = 1 if the piece cannot fall
   jmp fits
 
 ; moves to npos/nrot when possible (carry = 0)
+; try_place: applies the move and manages the lock delay (up to 15 resets)
 try_place:
   jsr fits
   bcc :+
@@ -462,6 +479,7 @@ try_place:
 : clc
   rts
 
+; shift: moves the piece one column
 shift:                     ; A = -1 or +1
   a16
   and #$00FF
@@ -479,6 +497,7 @@ shift:                     ; A = -1 or +1
   sfx SFX_MOVE
 : rts
 
+; rotate: rotates the piece, trying each wall kick
 rotate:                    ; A = 1 (clockwise) or 3
   clc
   adc prot
@@ -507,6 +526,7 @@ rotate:                    ; A = 1 (clockwise) or 3
   sfx SFX_ROTATE
   rts
 
+; soft_drop: moves down one row and adds 1 point
 soft_drop:
   jsr grounded
   bcs :+
@@ -519,6 +539,7 @@ soft_drop:
   jsr add_score
 : rts
 
+; ghost: moves down until blocked to find the landing position
 ghost:                     ; gpos = where the piece would land
   a16
   lda ppos
@@ -537,6 +558,7 @@ ghost:                     ; gpos = where the piece would land
   bcc :-
   rts
 
+; hard_drop: drops the piece, adds 1 point per row and locks it
 hard_drop:
   jsr ghost
   a16
@@ -565,6 +587,7 @@ hard_drop:
   lda #1
   jmp lock_piece
 
+; do_hold: stores or swaps the held piece, once per piece
 do_hold:
   lda canhold
   bne :+
@@ -587,6 +610,7 @@ do_hold:
   stz canhold
   jmp spawn_piece
 
+; lock_piece: writes the piece to the board, clears lines, scores and levels up
 lock_piece:                ; A = 1 after a hard drop (keeps its sound)
   sta dirty
   lda prot
@@ -678,8 +702,10 @@ lock_piece:                ; A = 1 after a hard drop (keeps its sound)
 : sfx SFX_CLEAR
   jmp next_piece
 
+; points: score for 1 to 4 cleared lines
 points: .word $0100, $0300, $0500, $0800   ; BCD
 
+; clear_lines: removes full rows and counts them in 'cleared'
 clear_lines:
   stz cleared
   ldx #((FLOOR_ROW-1)*16)  ; start of the row being checked
@@ -742,6 +768,7 @@ clear_lines:
   bcs @row
   rts
 
+; add_score: adds BCD points and updates the best score
 add_score:                 ; X = BCD points
   stx tmp
   a16
@@ -771,6 +798,7 @@ add_score:                 ; X = BCD points
   a8
   rts
 
+; game_over: switches state and plays the closing effect
 game_over:
   lda #ST_OVER
   sta state
@@ -779,6 +807,7 @@ game_over:
   sfx SFX_OVER
   rts
 
+; controls: handles drop, hold, rotation, movement with auto-repeat and soft drop
 controls:
   lda pressed+1
   bit #>J_UP
@@ -847,6 +876,7 @@ controls:
   sta softtm
   jmp soft_drop
 
+; gravity_step: applies the lock delay or lets the piece fall at the level speed
 gravity_step:
   jsr grounded
   bcc @falling
@@ -884,6 +914,7 @@ gravity_step:
 
 ; ---------------- drawing ----------------
 ; board column 3 / row 4 is drawn at screen column 11 / row 4
+; draw_all: rebuilds the whole screen buffer (labels, board, numbers, pieces, messages)
 draw_all:
   ldx #0
   lda #0
@@ -1036,6 +1067,7 @@ draw_all:
   text 14, 11, t_press
   rts
 
+; cell_word: converts a board value into a screen tile
 cell_word:                 ; A = board value -> cell
   cmp #0
   bne :+
@@ -1056,6 +1088,7 @@ cell_word:                 ; A = board value -> cell
   rts
 
 ; A = rotation, Y = board position, cell = tile word
+; draw_piece: draws the visible cells of a piece into the screen buffer
 draw_piece:
   sty base
   jsr shape_index
@@ -1095,6 +1128,7 @@ draw_piece:
   rts
 
 ; A = piece type, Y = screen offset: small preview
+; preview: draws a piece in the hold or next box
 preview:
   sty base
   sta cnt                  ; type
@@ -1143,6 +1177,7 @@ preview:
   bne @l
   rts
 
+; print: writes a zero-terminated text
 print:                     ; X = text, Y = screen offset
   stx src
 @l:
@@ -1161,6 +1196,7 @@ print:                     ; X = text, Y = screen offset
 @end:
   rts
 
+; digit: writes one digit
 digit:                     ; A = 0..9 at offset Y
   clc
   adc #CH_0
@@ -1172,6 +1208,7 @@ digit:                     ; A = 0..9 at offset Y
   iny
   rts
 
+; two_digits: writes the two digits of a BCD byte
 two_digits:                ; A = BCD byte
   pha
   lsr
@@ -1183,6 +1220,7 @@ two_digits:                ; A = BCD byte
   and #15
   jmp digit
 
+; print_bcd32: writes an 8-digit number
 print_bcd32:               ; X = address of a 4-byte BCD number
   stx base
   lda #4
@@ -1202,6 +1240,7 @@ print_bcd32:               ; X = address of a 4-byte BCD number
   bne :-
   rts
 
+; print_bcd16: writes a 4-digit number
 print_bcd16:               ; X = BCD value
   stx base
   lda base+1
@@ -1210,6 +1249,7 @@ print_bcd16:               ; X = BCD value
   jmp two_digits
 
 ; ---------------- system ----------------
+; upload: copies the screen buffer to video memory by DMA
 upload:
   lda #$80
   sta $2115
@@ -1226,6 +1266,7 @@ upload:
   sta $420B
   rts
 
+; nmi: vblank interrupt; uploads the screen if a new frame is ready
 nmi:
   rep #$30
   pha
@@ -1247,6 +1288,7 @@ irq:
 .a8
 .i16
 
+; wait_frame: waits for the next frame and reads the controller
 wait_frame:
   lda #1
   sta ready                ; the picture is complete: show it
@@ -1269,6 +1311,7 @@ wait_frame:
   a8
   rts
 
+; spc_boot: uploads the sound driver to the audio processor and starts it
 spc_boot:
   a16
 : lda $2140
@@ -1310,6 +1353,7 @@ spc_boot:
   bne :-
   rts
 
+; sound: sends a sound command to the audio processor and waits for the reply (with timeout)
 sound:                     ; A = effect or music; keeps X and Y
   phx
   sta $2141
@@ -1324,6 +1368,7 @@ sound:                     ; A = effect or music; keeps X and Y
 : plx
   rts
 
+; Game data, then the cartridge header and interrupt vectors
 .segment "RODATA"
 .include "data.inc"
 
