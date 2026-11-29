@@ -1,5 +1,6 @@
 // Background music ("Brick Breaker's Loop", from music-data.js) and synthesized effects, with Web Audio.
 (function () {
+  // freq: converts a note name such as "C#4" into its frequency in Hz (A4 = 440)
   const freq = name => {
     const [, n, octave] = name.match(/^([A-G]#?)(\d)$/);
     const index = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"].indexOf(n);
@@ -18,6 +19,7 @@
   let song, source, playing = false, position = 0, startedAt = 0;
   try { muted = localStorage.getItem("muted") === "1"; } catch { /* storage unavailable */ }
 
+  // init: creates the audio graph once and decodes the background music
   function init() {
     if (context) return;
     context = new AudioContext();
@@ -32,6 +34,7 @@
     }, error => console.error("music:", error));
   }
 
+  // tone: plays one synthesized note with a short fade in and fade out
   function tone(bus, wave, hz, start, length, volume) {
     const osc = context.createOscillator(), gain = context.createGain();
     osc.type = wave;
@@ -45,6 +48,7 @@
     osc.stop(start + length);
   }
 
+  // startSource: starts the looping music from the saved position
   function startSource() {
     source = context.createBufferSource();
     source.buffer = song;
@@ -59,6 +63,7 @@
   }
 
   // stopping keeps the position, so the song resumes where it paused
+  // stopMusic: stops the music and remembers where it was
   function stopMusic() {
     playing = false;
     if (!source) return;
@@ -70,6 +75,7 @@
     source = undefined;
   }
 
+  // startMusic: starts or resumes the music; fromStart rewinds it
   function startMusic(fromStart) {
     init();
     context.resume();
@@ -79,6 +85,7 @@
     if (song) startSource();
   }
 
+  // play: plays a named sound effect as a sequence of notes
   function play(name) {
     init();
     const [wave, notes, length] = EFFECTS[name];
@@ -86,6 +93,7 @@
       tone(master, wave, freq(n), context.currentTime + i * length, length, wave === "square" ? 0.1 : 0.22));
   }
 
+  // toggle: flips mute, saves the choice and returns the new value
   function toggle() {
     muted = !muted;
     if (master) master.gain.value = muted ? 0 : 1;
@@ -94,6 +102,7 @@
   }
 
   // loudness of what is playing right now (used by the tests)
+  // loudness: peak level of the current audio output
   function loudness() {
     if (!analyser) return 0;
     const data = new Float32Array(analyser.fftSize);

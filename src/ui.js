@@ -10,6 +10,7 @@ const held = new Map(); // keys being held down -> time until next repeat
 
 try { best = Number(localStorage.getItem("best")) || 0; } catch { /* storage unavailable */ }
 
+// cell: draws one rounded square with the given color and opacity
 function cell(ctx, x, y, size, color, alpha = 1) {
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
@@ -19,12 +20,14 @@ function cell(ctx, x, y, size, color, alpha = 1) {
   ctx.globalAlpha = 1;
 }
 
+// drawPiece: draws all filled cells of a piece grid at pixel position x, y
 function drawPiece(ctx, m, x, y, size, color, alpha) {
   m.forEach((row, r) => row.forEach((v, c) => {
     if (v) cell(ctx, x + c * size, y + r * size, size, color, alpha);
   }));
 }
 
+// preview: draws a list of pieces stacked in a side canvas (hold and next)
 function preview(canvas, types) {
   const ctx = canvas.getContext("2d"), size = 20;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -34,6 +37,7 @@ function preview(canvas, types) {
   });
 }
 
+// draw: redraws the board, ghost piece, active piece, previews and counters
 function draw() {
   board.clearRect(0, 0, COLS * SIZE, ROWS * SIZE);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
@@ -53,11 +57,14 @@ function draw() {
   $("best").textContent = best;
 }
 
+// label: updates the sound button text
 function label() { $("mute").textContent = Sound.muted ? "Sound: Off" : "Sound: On"; }
+// toggleSound: mutes or unmutes and refreshes the button
 function toggleSound() { Sound.toggle(); label(); }
 
 // plays the sound for whatever happened to the board since the last check
 let seen = { locks: 0, level: 1, dropped: false };
+// announce: compares with the last seen state and picks the effect to play
 function announce() {
   if (game.locks !== seen.locks) {
     if (game.level > seen.level) Sound.play("level");
@@ -67,6 +74,7 @@ function announce() {
   }
 }
 
+// show: switches screen state (menu, playing, paused, over) and updates the overlay
 function show(next) {
   state = next;
   if (next === "paused" || next === "over") Sound.stopMusic();
@@ -81,6 +89,7 @@ function show(next) {
   if (next === "menu") $("play").focus();
 }
 
+// start: begins a new match (fresh = true) or resumes a paused one
 function start(fresh) {
   if (fresh) {
     game.reset();
@@ -91,6 +100,7 @@ function start(fresh) {
   show("playing");
 }
 
+// Maps each keyboard code to its game action
 const ACTIONS = {
   ArrowLeft: () => sfx(game.move(-1), "move"), ArrowRight: () => sfx(game.move(1), "move"),
   ArrowDown: () => game.softDrop(),
@@ -99,8 +109,10 @@ const ACTIONS = {
   Space: () => { seen.dropped = true; game.hardDrop(); announce(); },
   KeyC: () => sfx(game.hold(), "hold"), ShiftLeft: () => sfx(game.hold(), "hold"),
 };
+// sfx: plays an effect only if the action actually happened
 function sfx(happened, name) { if (happened) Sound.play(name); }
 
+// Key press: handles mute and pause, runs actions and starts auto-repeat
 addEventListener("keydown", e => {
   if (e.code === "KeyM") { if (!e.repeat) toggleSound(); return; }
   if (e.code === "KeyP" || e.code === "Escape") {
@@ -118,13 +130,16 @@ addEventListener("keydown", e => {
     held.set(e.code, DAS);
   }
 });
+// Key release: stops auto-repeat for that key
 addEventListener("keyup", e => held.delete(e.code));
+// Pauses automatically when the window loses focus
 addEventListener("blur", () => { if (state === "playing") show("paused"); });
 $("play").onclick = () => start(state !== "paused");
 $("restart").onclick = () => start(true);
 $("mute").onclick = () => { toggleSound(); $("mute").blur(); };
 label();
 
+// loop: per-frame update (key repeat, gravity, best score, game over) and redraw
 function loop(now) {
   const ms = Math.min(now - last, 100);
   last = now;
