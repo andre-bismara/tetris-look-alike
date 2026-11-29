@@ -44,19 +44,23 @@ uint8_t pad, pressed;
 static volatile uint8_t track_ended;
 static uint8_t music_on, music_paused;
 
+/* track_end: called by the CD drive when the music track finishes */
 static void track_end(CdlIntrResult result, uint8_t *data) { track_ended = 1; }
 
+/* cd_command: waits for the drive, then sends a command */
 static void cd_command(CdlCommand command, const void *param) {
     CdSync(0, 0);
     CdControl(command, param, 0);
 }
 
+/* play_track: plays the music track from the start */
 static void play_track(void) {
     static const uint8_t track = 2;         /* BCD */
     track_ended = 0;
     cd_command(CdlPlay, &track);
 }
 
+/* music: starts, pauses or resumes the CD music */
 void music(const uint8_t *melody, const uint8_t *bass) {
     if (melody) {
         if (music_paused) cd_command(CdlPlay, 0);   /* resumes where it stopped */
@@ -74,12 +78,14 @@ void music(const uint8_t *melody, const uint8_t *bass) {
 static const uint8_t *fx;
 static uint8_t fx_timer;
 
+/* effect: starts a sound effect */
 void effect(const uint8_t *stream, uint8_t low_priority) {
     if (low_priority && fx) return;
     fx = stream;
     fx_timer = 1;
 }
 
+/* effect_tick: advances the current effect by one frame */
 static void effect_tick(void) {
     uint8_t note;
     if (!fx || --fx_timer) return;
@@ -93,6 +99,7 @@ static void effect_tick(void) {
     } else SpuSetKey(0, 1);
 }
 
+/* audio_init: sets up the sound chip and CD audio */
 static void audio_init(void) {
     /* one looping ADPCM block with a square wave, 28 samples per period */
     static const uint32_t square[4] = { 0x77770702, 0x77777777, 0x99999977, 0x99999999 };
@@ -120,8 +127,10 @@ static void audio_init(void) {
 }
 
 /* ---------------- screen and pad ---------------- */
+/* put: changes one screen tile */
 void put(uint8_t row, uint8_t col, uint8_t tile) { screen[row][col] = tile; }
 
+/* hal_colors: stores the palette and uploads it to video memory */
 void hal_colors(uint8_t first, const uint16_t *colors, uint8_t n) {
     RECT r;
     uint8_t i;
@@ -137,6 +146,7 @@ void hal_colors(uint8_t first, const uint16_t *colors, uint8_t n) {
     }
 }
 
+/* hal_init: sets up video, tiles, sound and controller */
 void hal_init(const uint8_t *tiles, uint16_t count) {
     static uint32_t sheet[256 * 8];         /* 32 tiles per row in a 256 pixel wide page */
     uint8_t *bytes = (uint8_t *)sheet;
@@ -164,6 +174,7 @@ void hal_init(const uint8_t *tiles, uint16_t count) {
     SetDispMask(1);
 }
 
+/* read_pad: converts controller buttons to the game's flags */
 static uint8_t read_pad(void) {
     const PADTYPE *p = (const PADTYPE *)padbuf[0];
     uint16_t k;
@@ -181,6 +192,7 @@ static uint8_t read_pad(void) {
     return b;
 }
 
+/* hal_frame: draws the screen, loops music, updates effects and input */
 void hal_frame(void) {
     Buffer *b = &buf[cur];
     SPRT_8 *s = b->sprite;

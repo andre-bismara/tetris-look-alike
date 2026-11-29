@@ -16,6 +16,7 @@ uint8_t pad, pressed;
 uint8_t canvas[SCREEN_H][SCREEN_W];
 static uint8_t dirty[SCREEN_H];
 
+/* hal_init: turns the screen off, loads tiles, sets up sound and turns the screen on */
 void hal_init(const uint8_t *tiles, uint16_t count) {
     uint16_t i;
     uint8_t k;
@@ -31,18 +32,23 @@ void hal_init(const uint8_t *tiles, uint16_t count) {
     LCDC = 0x91;
 }
 
+/* hal_colors: does nothing, the Game Boy has no colour here */
 void hal_colors(uint8_t first, const uint16_t *colors, uint8_t n) { first; colors; n; }
 
+/* put: changes one screen tile and marks its row as dirty */
 void put(uint8_t row, uint8_t col, uint8_t tile) {
     if (canvas[row][col] != tile) { canvas[row][col] = tile; dirty[row] = 1; }
 }
 
+/* snd_off: silences a channel */
 void snd_off(uint8_t ch) {
     if (ch == 0) REG(0xFF17) = 0;
     else if (ch == 1) REG(0xFF1A) = 0;
     else REG(0xFF12) = 0;
 }
+/* snd_hold: nothing to do while a note sounds */
 void snd_hold(uint8_t ch, uint8_t age) { ch; age; }      /* the hardware envelope decays */
+/* snd_note: starts a note on a channel */
 void snd_note(uint8_t ch, uint8_t note) {
     uint16_t f = ch == 1 ? wave_periods[note] : pulse_periods[note];
     if (ch == 1) {
@@ -57,6 +63,7 @@ void snd_note(uint8_t ch, uint8_t note) {
     }
 }
 
+/* read_pad: reads the buttons and detects new presses */
 static void read_pad(void) {
     uint8_t dirs, keys, now = 0;
     P1 = 0x20; dirs = P1; dirs = P1; dirs = ~P1;
@@ -74,6 +81,7 @@ static void read_pad(void) {
     pad = now;
 }
 
+/* hal_frame: waits for vblank, updates sound, screen and input */
 void hal_frame(void) {
     uint8_t r, c, tile;
     volatile uint8_t *at;

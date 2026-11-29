@@ -5,6 +5,7 @@
 	nop
 	jp init
 	.org 0x150
+; init: sets the stack, clears RAM and calls main
 init:
 	di
 	ld sp, #0xE000

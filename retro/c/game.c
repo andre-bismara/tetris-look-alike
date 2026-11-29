@@ -14,6 +14,7 @@
 #endif
 #define FIRST_ROW 4
 #define FLOOR_ROW (FIRST_ROW + ROWS)
+/* Game states */
 enum { TITLE, PLAY, PAUSE, OVER };
 
 uint8_t board[28 * 16];       /* 0 empty, 1..7 piece, 8 wall */
@@ -25,8 +26,10 @@ static uint8_t queue[16], qlen, can_hold, fall, lock_timer, resets, lowest, das,
 static uint8_t redraw, moved, renumber, rescore;
 static uint16_t seed;
 
+/* rnd: advances the pseudo-random generator (shift register) */
 static void rnd(void) { seed = (seed << 1) ^ ((seed & 0x8000) ? 0x2D : 0); }
 
+/* fits: true if the current piece, at this position and rotation, touches nothing */
 static uint8_t fits(int16_t pos, uint8_t rot) {
     const int16_t *s = &shapes[(ptype << 4) + (rot << 2)];
     uint8_t i;
@@ -34,14 +37,17 @@ static uint8_t fits(int16_t pos, uint8_t rot) {
         if (board[pos + s[i]]) return 0;
     return 1;
 }
+/* grounded: true if the piece cannot move down */
 static uint8_t grounded(void) { return !fits(ppos + 16, prot); }
 
+/* add_score: adds points and updates the best score */
 static void add_score(uint16_t points) {
     score += points;
     if (score > best) best = score;
     rescore = 1;
 }
 
+/* game_over: ends the match, stops the music and plays the closing effect */
 static void game_over(void) {
     state = OVER;
     redraw = renumber = 1;
@@ -49,6 +55,7 @@ static void game_over(void) {
     effect(sfx_over, 0);
 }
 
+/* fill_queue: refills the next-piece queue with shuffled bags of all seven pieces */
 static void fill_queue(void) {
     uint8_t bag[7], i, j, k, t;
     while (qlen < 7) {
@@ -63,6 +70,7 @@ static void fill_queue(void) {
     }
 }
 
+/* spawn_piece: puts the current piece at the top; game over if it does not fit */
 static void spawn_piece(void) {
     ppos = spawn[ptype];
     prot = 0;
@@ -72,6 +80,7 @@ static void spawn_piece(void) {
     if (!fits(ppos, 0)) game_over();
 }
 
+/* next_piece: takes the first queued piece and spawns it */
 static void next_piece(void) {
     uint8_t i;
     ptype = queue[0];
@@ -82,6 +91,7 @@ static void next_piece(void) {
     spawn_piece();
 }
 
+/* new_game: builds the walled board and resets all counters */
 static void new_game(void) {
     uint16_t i;
     uint8_t c, r;
@@ -95,6 +105,7 @@ static void new_game(void) {
     next_piece();
 }
 
+/* try_place: applies a move if valid and manages the lock delay */
 static uint8_t try_place(int16_t pos, uint8_t rot) {
     uint8_t was;
     if (!fits(pos, rot)) return 0;
@@ -106,20 +117,24 @@ static uint8_t try_place(int16_t pos, uint8_t rot) {
     return 1;
 }
 
+/* shift: moves the piece sideways */
 static void shift(int8_t dx) { if (try_place(ppos + dx, prot)) effect(sfx_move, 1); }
 
+/* rotate: rotates the piece, trying wall kicks (dir 1 clockwise, 3 counterclockwise) */
 static void rotate(uint8_t dir) {
     uint8_t rot = (prot + dir) & 3, k;
     for (k = 0; k < 9; k++)
         if (try_place(ppos + kicks[k], rot)) { effect(sfx_rotate, 0); return; }
 }
 
+/* ghost: position where the piece would land */
 static int16_t ghost(void) {
     int16_t pos = ppos;
     while (fits(pos + 16, prot)) pos += 16;
     return pos;
 }
 
+/* clear_lines: removes full rows and returns how many */
 static uint8_t clear_lines(void) {
     uint8_t cleared = 0, r, y, x;
     for (r = FLOOR_ROW - 1; r >= 2; r--) {
@@ -135,6 +150,7 @@ static uint8_t clear_lines(void) {
     return cleared;
 }
 
+/* lock_piece: fixes the piece, scores cleared lines, raises the level and spawns the next */
 static void lock_piece(uint8_t dropped) {
     static const uint16_t points[5] = { 0, 100, 300, 500, 800 };
     const int16_t *s = &shapes[(ptype << 4) + (prot << 2)];
@@ -162,6 +178,7 @@ static void lock_piece(uint8_t dropped) {
     next_piece();
 }
 
+/* hard_drop: drops the piece to the bottom and locks it */
 static void hard_drop(void) {
     int16_t to = ghost(), p;
     for (p = ppos; p < to; p += 16) add_score(2);
@@ -170,6 +187,7 @@ static void hard_drop(void) {
     lock_piece(1);
 }
 
+/* hold: swaps with the held piece, once per piece */
 static void hold(void) {
     uint8_t previous = held;
     if (!can_hold) return;
@@ -180,6 +198,7 @@ static void hold(void) {
     can_hold = 0;
 }
 
+/* wants_hold: true if the player pressed the hold command */
 static uint8_t wants_hold(void) {
 #ifdef PLAT_GG
     /* two buttons only: hold = both together */
@@ -189,6 +208,7 @@ static uint8_t wants_hold(void) {
 #endif
 }
 
+/* play: handles one frame of input, soft drop, gravity and lock delay */
 static void play(void) {
     if (pressed & PAD_UP) { hard_drop(); return; }
     if (wants_hold()) { hold(); if (state != PLAY) return; }
@@ -211,6 +231,7 @@ static void play(void) {
 }
 
 /* ---------------- drawing ---------------- */
+/* text: writes a string with the font tiles */
 static void text(uint8_t row, uint8_t col, const char *s) {
     uint8_t i;
     char ch;
@@ -223,6 +244,7 @@ static void text(uint8_t row, uint8_t col, const char *s) {
     }
 }
 
+/* number: writes an 8-digit number without using division */
 static void number(uint8_t row, uint8_t col, uint32_t value) {
     static const uint32_t tens[8] = { 10000000, 1000000, 100000, 10000, 1000, 100, 10, 1 };
     char s[9];
@@ -238,6 +260,7 @@ static void number(uint8_t row, uint8_t col, uint32_t value) {
 /* screen cells covered by the falling piece and its ghost, so that a move only touches them */
 static uint8_t used_row[8], used_col[8], used;
 
+/* cells: draws the four cells of the current piece at a position and remembers them */
 static void cells(int16_t pos, uint8_t tile) {
     const int16_t *s = &shapes[(ptype << 4) + (prot << 2)];
     uint8_t i, r, c;
@@ -251,6 +274,7 @@ static void cells(int16_t pos, uint8_t tile) {
     }
 }
 
+/* draw_piece: erases the previous cells and draws the ghost and the piece */
 static void draw_piece(void) {
     uint8_t i;
     int16_t g = ghost();
@@ -260,6 +284,7 @@ static void draw_piece(void) {
     cells(ppos, 3 + ptype);
 }
 
+/* preview: draws a piece in a small side box (0xFF = empty) */
 static void preview(uint8_t row, uint8_t col, uint8_t type) {
     uint8_t i, o, r, c;
     for (r = 0; r < 2; r++)
@@ -278,6 +303,7 @@ static void preview(uint8_t row, uint8_t col, uint8_t type) {
 #define PANEL 12
 #endif
 
+/* draw_score: updates the score fields */
 static void draw_score(void) {
 #ifdef PLAT_MD
     number(11, PANEL, score); number(14, PANEL, best);
@@ -286,6 +312,7 @@ static void draw_score(void) {
 #endif
 }
 
+/* draw_numbers: updates score, level and lines */
 static void draw_numbers(void) {
     draw_score();
 #ifdef PLAT_MD
@@ -295,6 +322,7 @@ static void draw_numbers(void) {
 #endif
 }
 
+/* draw_frame: draws the fixed labels and board borders */
 static void draw_frame(void) {
     uint8_t r;
 #ifdef PLAT_MD
@@ -314,6 +342,7 @@ static void draw_frame(void) {
     for (r = 0; r < ROWS; r++) { put(TOP + r, LEFT - 1, 2); put(TOP + r, LEFT + 10, 2); }
 }
 
+/* draw: full redraw of the board, message box and previews */
 static void draw(void) {
     uint8_t r, c, v, i;
     const uint8_t *row = &board[FIRST_ROW * 16 + 3];
@@ -344,6 +373,7 @@ static void draw(void) {
 #endif
 }
 
+/* main: initialises the hardware and runs the game loop, one pass per frame */
 void main(void) {
     hal_init(tiles, TILE_COUNT);
     hal_colors(0, palette, 16);

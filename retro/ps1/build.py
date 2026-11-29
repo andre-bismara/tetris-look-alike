@@ -12,8 +12,10 @@ from platlib import c_array
 sdk, gcc = os.environ["PSN00BSDK"], os.environ["PS1_GCC"]
 libs = f"{sdk}/lib/libpsn00b"
 env = dict(os.environ, PSN00BSDK_LIBS=libs, PATH=f"{sdk}/bin:{gcc}/bin:{os.environ['PATH']}")
+# run: runs a build tool with the PS1 SDK environment
 def run(*cmd): subprocess.run([str(c) for c in cmd], check=True, env=env)
 
+# Generate data, convert the music, compile and create the CHD disc image
 with tempfile.TemporaryDirectory() as temp:
     data, work = Path(temp) / "gen", Path(temp) / "build"
     data.mkdir()

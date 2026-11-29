@@ -19,6 +19,7 @@
 
     .text
     .globl _start
+| _start: disables interrupts, unlocks video, clears RAM and calls main
 _start:
     move.w  #0x2700, %sr
     move.b  0xA10001, %d0
@@ -32,5 +33,6 @@ _start:
     move.l  #0x00FFFE00, %sp
     jsr     main
 3:  bra.s   3b
+| ignore: handler for unused interrupts
 ignore:
     rte

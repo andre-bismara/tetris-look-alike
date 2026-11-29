@@ -7,11 +7,13 @@ import audio
 from common import *
 
 out = []
+# emit: writes a labelled block of bytes
 def emit(label, data):
     out.append(f"{label}:")
     for i in range(0, len(data), 16):
         out.append("  .byte " + ",".join(f"${b:02X}" for b in data[i:i+16]))
 
+# tile: converts an 8x8 tile to the SNES 2bpp format
 def tile(rows):                    # 8 rows of colour numbers 0..3 -> 2bpp
     b = []
     for r in rows:
@@ -31,6 +33,7 @@ for ch in CHARS:
 emit("tiles", tiles)
 out.append(f"TILES_SIZE = {len(tiles)}")
 
+# rgb: converts a hex colour to SNES 15-bit, optionally darkened
 def rgb(h, f=1.0):
     r, g, b = (min(255, int(int(h[i:i+2], 16) * f)) >> 3 for i in (0, 2, 4))
     v = r | g << 5 | b << 10
@@ -42,6 +45,7 @@ for c in COLORS:                   # palettes 0..6: light, main, dark
 pal += rgb("11132a") + rgb("f0f0ff") + rgb("9aa0d0") + rgb("2c3058")   # palette 7: text
 emit("palette", pal)
 
+# words: writes a labelled list of 16-bit values
 def words(label, values):
     out.append(f"{label}: .word " + ",".join(f"${v & 0xFFFF:04X}" for v in values))
 words("shapes", [o for p in PIECES for rot in offsets(p) for o in rot])   # type*32 + rot*8

@@ -10,6 +10,7 @@ import platlib, gen
 build = HERE / "build"
 build.mkdir(exist_ok=True)
 subprocess.run([sys.executable, HERE / "snes" / "build.py"], check=True)
+# Build each C-based console version
 for plat, ext in platlib.PLATFORMS.items():
     work = build / plat
     work.mkdir(exist_ok=True)
@@ -17,6 +18,7 @@ for plat, ext in platlib.PLATFORMS.items():
     platlib.build(plat, "BLOCKFALL", [HERE / "c" / "game.c"], work, build / ("blockfall" + ext))
 readme = (HERE / "README.txt").read_bytes()
 (HERE / "release").mkdir(exist_ok=True)
+# Package each ROM with the README into a zip
 for label, ext in [("snes", ".sfc"), ("megadrive", ".md"), ("gameboy", ".gb"), ("gamegear", ".gg")]:
     with zipfile.ZipFile(HERE / "release" / f"blockfall-{label}.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.write(build / ("blockfall" + ext), "blockfall" + ext)

@@ -31,6 +31,7 @@ UP = {
 ')':'.#... ..#.. ...#. ...#. ...#. ..#.. .#...','+':'..... ..#.. ..#.. ##### ..#.. ..#.. .....',
 }
 
+# glyph: returns a character's 8x8 pixel rows
 def glyph(ch):                      # 8 strings of 8 pixels
     rows = UP[ch].split()
     return [("." + r).ljust(8, ".") for r in rows] + ["........"] * (8 - len(rows))
@@ -44,6 +45,7 @@ SHAPES = {"I": ["....", "XXXX", "....", "...."], "O": ["XX", "XX"], "T": [".X.",
           "L": ["..X", "XXX", "..."]}
 COLORS = ["4cc9f0", "ffd166", "b388ff", "80ed99", "ff6b6b", "5c7cfa", "ff9f43"]
 
+# rotations: the four rotations of a piece as cell coordinates
 def rotations(name):                # 4 rotations, each a list of 4 (dx, dy)
     m = [[c == "X" for c in row] for row in SHAPES[name]]
     out = []
@@ -54,6 +56,7 @@ def rotations(name):                # 4 rotations, each a list of 4 (dx, dy)
     return out
 
 # board: 28 rows x 16 columns; playfield = columns 3..12, rows 4..23 (rows 2..3 hidden)
+# offsets: rotations as board index offsets (16 columns per row)
 def offsets(name):
     return [[dy * 16 + dx for dx, dy in cells] for cells in rotations(name)]
 

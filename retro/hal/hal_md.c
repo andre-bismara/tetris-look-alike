@@ -13,10 +13,12 @@ uint8_t pad, pressed;
 uint8_t canvas[SCREEN_H][SCREEN_W];
 static uint8_t dirty[SCREEN_H];
 
+/* address: points the video chip at a memory location (VRAM, CRAM or VSRAM) */
 static void address(uint32_t kind, uint16_t at) {
     VDP_CTRL32 = kind | ((uint32_t)(at & 0x3FFF) << 16) | (at >> 14);
 }
 
+/* hal_init: configures the Mega Drive video chip, uploads tiles and silences sound */
 void hal_init(const uint8_t *tiles, uint16_t count) {
     /* H40, planes at 0xC000/0xE000, 64x32 cells, sprite table at 0xD800 */
     static const uint8_t regs[19] = { 0x04, 0x44, 0x30, 0x2C, 0x07, 0x6C, 0, 0, 0, 0,
@@ -33,15 +35,18 @@ void hal_init(const uint8_t *tiles, uint16_t count) {
     for (i = 0; i < 4; i++) snd_off(i);
 }
 
+/* hal_colors: writes palette colours */
 void hal_colors(uint8_t first, const uint16_t *colors, uint8_t n) {
     address(0xC0000000, first * 2);
     while (n--) VDP_DATA = *colors++;
 }
 
+/* put: changes one screen tile and marks its row as dirty */
 void put(uint8_t row, uint8_t col, uint8_t tile) {
     if (canvas[row][col] != tile) { canvas[row][col] = tile; dirty[row] = 1; }
 }
 
+/* read_pad: reads the controller and detects new presses */
 static void read_pad(void) {
     uint8_t high, low, now = 0;
     PAD_DATA = 0x40;
@@ -59,6 +64,7 @@ static void read_pad(void) {
     pad = now;
 }
 
+/* hal_frame: waits for vblank, copies changed rows, updates sound and input */
 void hal_frame(void) {
     uint8_t r, c;
     while (VDP_CTRL & 8) {}
@@ -73,5 +79,6 @@ void hal_frame(void) {
     read_pad();
 }
 
+/* Minimal memset and memcpy, since there is no standard library */
 void *memset(void *d, int v, size_t n) { uint8_t *p = d; while (n--) *p++ = v; return d; }
 void *memcpy(void *d, const void *s, size_t n) { uint8_t *p = d; const uint8_t *q = s; while (n--) *p++ = *q++; return d; }

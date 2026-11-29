@@ -6,9 +6,11 @@ from pathlib import Path
 HAL = Path(__file__).resolve().parent
 PLATFORMS = {"md": ".md", "gb": ".gb", "gg": ".gg"}
 
+# c_array: formats values as a C array declaration
 def c_array(kind, name, values):
     return f"static const {kind} {name}[] = {{" + ",".join(str(v) for v in values) + "};"
 
+# encode_tiles: converts tiles to each console's pixel format
 def encode_tiles(plat, tiles, shades):
     """tiles: lists of 64 colour numbers (0..15). shades: 16 Game Boy shades (0 light .. 3 dark)."""
     out = []
@@ -27,6 +29,7 @@ def encode_tiles(plat, tiles, shades):
                 out += [sum((row[x] >> p & 1) << (7 - x) for x in range(8)) for p in range(planes)]
     return out
 
+# color: converts an RGB hex colour to the console's palette format
 def color(plat, hexrgb):
     r, g, b = (int(hexrgb[i:i+2], 16) for i in (0, 2, 4))
     if plat == "ps1":
@@ -38,6 +41,7 @@ def color(plat, hexrgb):
     return 0
 
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+# stream: converts note text into (note, frames) pairs ending with 255
 def stream(text, unit):
     data, at = [], 0
     for tok in text.split():
@@ -51,6 +55,7 @@ def stream(text, unit):
         data += [note, frames]
     return data + [255]
 
+# write_periods: writes the note frequency tables for the sound chips
 def write_periods(folder):
     freq = [440 * 2 ** ((n - 1 + 36 - 69) / 12) for n in range(1, 61)]
     psg = []
@@ -65,11 +70,13 @@ def write_periods(folder):
             "#else", c_array("uint16_t", "psg_periods", [0] + psg), "#endif"]
     (folder / "periods.h").write_text("\n".join(text) + "\n")
 
+# run: runs a build command and stops on failure
 def run(cmd, **kw):
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
     if r.returncode:
         raise SystemExit(r.stdout + r.stderr)
 
+# symbols: reads variable addresses from the build output, used by tests
 def symbols(plat, work):
     """name -> address of the global variables, for the tests."""
     if plat == "md":
@@ -78,6 +85,7 @@ def symbols(plat, work):
     out = (work / "rom.noi").read_text()
     return {m[1]: int(m[2], 16) for m in re.finditer(r"DEF _(\w+) 0x([0-9A-F]+)", out)}
 
+# build: compiles and links one console ROM and fills in its header and checksum
 def build(plat, title, sources, work, rom_path):
     """sources: C files of the game; generated headers must already be in `work`."""
     write_periods(work)

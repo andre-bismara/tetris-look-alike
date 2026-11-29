@@ -10,6 +10,7 @@
 	.org 0x0066
 	retn
 	.org 0x0070
+; init: sets the stack, clears RAM and calls main
 init:
 	ld sp, #0xDFF0
 	ld hl, #0xC000

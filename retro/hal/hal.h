@@ -22,6 +22,7 @@
 
 extern uint8_t pad, pressed;
 
+/* hal_init: sets up video and sound and uploads the tiles */
 void hal_init(const uint8_t *tiles, uint16_t count);
 void hal_colors(uint8_t first, const uint16_t *colors, uint8_t n);   /* ignored on Game Boy */
 void put(uint8_t row, uint8_t col, uint8_t tile);                    /* shown on the next frame */
